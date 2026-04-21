@@ -1,0 +1,159 @@
+<!-- ===================================================== -->
+<!-- TeaCare AI - Frontend (Sanitized Demo Version)        -->
+<!-- NOTE:                                                 -->
+<!-- - Simplified for demonstration                        -->
+<!-- - Backend API handled via api.php                     -->
+<!-- ===================================================== -->
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TeaCare AI</title>
+
+  <!-- CSS -->
+  <link href="assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="assets/css/main.css" rel="stylesheet">
+</head>
+
+<body>
+
+<!-- ================= HEADER ================= -->
+<header class="header fixed-top d-flex align-items-center">
+  <div class="container d-flex align-items-center">
+    <h2 class="me-auto">TeaCare AI</h2>
+  </div>
+</header>
+
+<!-- ================= MAIN ================= -->
+<main class="container mt-5 pt-5">
+
+  <!-- HERO -->
+  <section class="text-center">
+    <h1>Smart Tea Leaf Disease Detection</h1>
+    <p>Upload a tea leaf image and get instant diagnosis</p>
+
+    <div class="border p-4 rounded mt-4">
+      <input type="file" id="imageInput" hidden accept="image/*">
+
+      <div onclick="triggerUpload()" style="cursor:pointer;">
+        <i class="bi bi-cloud-upload fs-1 text-success"></i>
+        <p>Click to Upload Image</p>
+      </div>
+
+      <img id="preview" class="img-fluid mt-3" style="display:none; max-height:200px;">
+    </div>
+  </section>
+
+</main>
+
+<!-- ================= RESULT MODAL ================= -->
+<div class="modal fade" id="resultModal">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content p-4 text-center">
+
+      <h3 id="diseaseText"></h3>
+
+      <img id="previewImage" class="img-fluid mb-3" style="max-height:200px;">
+
+      <p><strong>Type:</strong> <span id="typeText"></span></p>
+
+      <div class="progress">
+        <div id="confidenceBar" class="progress-bar"></div>
+      </div>
+
+      <p id="reasonText"></p>
+
+      <p id="prophylaxisText"></p>
+
+      <button class="btn btn-primary mt-3" data-bs-dismiss="modal">Close</button>
+
+    </div>
+  </div>
+</div>
+
+<!-- ================= JS ================= -->
+<script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+
+<script>
+
+let globalData = {};
+
+// Trigger upload
+function triggerUpload() {
+  document.getElementById("imageInput").click();
+}
+
+// Handle file selection
+document.getElementById("imageInput").addEventListener("change", function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  document.getElementById("preview").src = URL.createObjectURL(file);
+  document.getElementById("preview").style.display = "block";
+
+  uploadImage(file);
+});
+
+// Upload to backend
+async function uploadImage(file) {
+
+  const modal = new bootstrap.Modal(document.getElementById('resultModal'));
+  modal.show();
+
+  document.getElementById("diseaseText").innerText = "Analyzing...";
+
+  const formData = new FormData();
+  formData.append("image", file);
+
+  try {
+
+    const res = await fetch("api.php", {
+      method: "POST",
+      body: formData
+    });
+
+    const data = await res.json();
+    globalData = data;
+
+    if (data.error) {
+      showError(data);
+      return;
+    }
+
+    updateUI(data);
+
+  } catch (err) {
+    console.error(err);
+    alert("Error analyzing image");
+  }
+}
+
+// Update UI
+function updateUI(data) {
+
+  document.getElementById("diseaseText").innerText = data.disease || "Unknown";
+  document.getElementById("typeText").innerText = data.type || "-";
+  document.getElementById("reasonText").innerText = data.reason || "-";
+
+  let confidence = parseFloat(data.confidence) || 70;
+  document.getElementById("confidenceBar").style.width = confidence + "%";
+
+  document.getElementById("prophylaxisText").innerText =
+    data.prophylaxis?.en || "No data available";
+}
+
+// Error handling
+function showError(data) {
+  document.getElementById("diseaseText").innerText = "Invalid Image";
+  document.getElementById("reasonText").innerText =
+    data.message || "Please upload a valid tea leaf image";
+}
+
+</script>
+
+</body>
+</html>
